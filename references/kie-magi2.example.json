@@ -1,0 +1,35 @@
+{
+  "auth": {
+    "env": "KIE_API_KEY",
+    "header": "Authorization",
+    "prefix": "Bearer "
+  },
+  "submit": {
+    "url": "https://api.kie.ai/api/v1/jobs/createTask",
+    "ok_path": ["code"],
+    "ok_value": 200,
+    "id_path": ["data", "taskId"],
+    "body": {
+      "model": { "$input": "model" },
+      "input": {
+        "prompt": { "$input": "prompt" },
+        "reference_image_urls": { "$input": "references" },
+        "duration": { "$input": "duration" },
+        "aspect_ratio": { "$input": "ratio" },
+        "resolution": { "$input": "resolution" },
+        "generate_audio": true
+      }
+    }
+  },
+  "poll": {
+    "url": "https://api.kie.ai/api/v1/jobs/recordInfo?taskId={id}",
+    "ok_path": ["code"],
+    "ok_value": 200,
+    "status_path": ["data", "state"],
+    "pending": ["waiting", "queuing", "generating"],
+    "success": ["success"],
+    "failure": ["fail"],
+    "result_json_path": ["data", "resultJson"],
+    "video_path": ["resultUrls", 0]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "auth": {
+    "env": "MINIMAX_API_KEY"
+  },
+  "duration_range": [4, 15],
+  "submit": {
+    "url": "https://api.minimax.io/v2/video_generation",
+    "id_path": ["task_id"],
+    "reference_prefix": [
+      { "type": "text", "text": { "$input": "prompt" } }
+    ],
+    "reference_item": {
+      "type": "image_url",
+      "image_url": { "url": { "$input": "reference_url" } },
+      "role": "reference_image"
+    },
+    "body": {
+      "model": { "$input": "model" },
+      "content": { "$input": "references" },
+      "duration": { "$input": "duration" },
+      "ratio": { "$input": "ratio" },
+      "resolution": { "$input": "resolution" },
+      "generate_audio": true,
+      "response_format": "task"
+    }
+  },
+  "poll": {
+    "url": "https://api.minimax.io/v2/query/video_generation/{id}",
+    "status_path": ["task", "status"],
+    "pending": ["queued", "running"],
+    "success": ["succeeded"],
+    "failure": ["failed", "cancelled"],
+    "video_path": ["task", "content", "url"]
+  }
+}

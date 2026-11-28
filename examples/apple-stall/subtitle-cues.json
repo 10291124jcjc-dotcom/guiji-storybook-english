@@ -1,0 +1,10 @@
+[
+  {"start": 1.14, "end": 3.03, "en": "Apples, please.", "zh": "请给我苹果。"},
+  {"start": 3.53, "end": 4.75, "en": "How many apples?", "zh": "你要几个苹果？"},
+  {"start": 5.21, "end": 6.55, "en": "Three, please.", "zh": "请给我三个。"},
+  {"start": 7.55, "end": 8.30, "en": "One.", "zh": "一个。"},
+  {"start": 8.87, "end": 9.70, "en": "Two.", "zh": "两个。"},
+  {"start": 10.31, "end": 11.68, "en": "Three.", "zh": "三个。"},
+  {"start": 12.55, "end": 14.55, "en": "Here you go.", "zh": "给你。"},
+  {"start": 14.98, "end": 16.38, "en": "Thank you!", "zh": "谢谢！"}
+]
