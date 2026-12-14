@@ -8,7 +8,7 @@
 
 ## 安装
 
-把仓库放到 Codex 的 skills 目录。Windows 默认路径可以这样安装，已有同名 Skill 时先核对其位置再更新。
+想先试跑剧本和参考图流程，可以直接[在线试跑绘本英语短动画](https://socialistic.ai/zh/skill/guiji-storybook-english-564210?utm_source=github&utm_medium=readme&utm_campaign=20261204-kids-story-video-tools&utm_content=hyperlink)；本地使用时把仓库放到 Codex 的 skills 目录。Windows 默认路径可以这样安装，已有同名 Skill 时先核对其位置再更新。
 
 ```powershell
 git clone https://github.com/10291124jcjc-dotcom/guiji-storybook-english.git "$env:USERPROFILE/.codex/skills/guiji-storybook-english"
