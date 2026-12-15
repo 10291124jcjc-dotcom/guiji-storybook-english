@@ -1,8 +1,8 @@
 {
+  "provider": "openrouter",
   "auth": {
     "env": "OPENROUTER_API_KEY"
   },
-  "duration_range": [4, 30],
   "submit": {
     "url": "https://openrouter.ai/api/v1/videos",
     "id_path": ["id"],

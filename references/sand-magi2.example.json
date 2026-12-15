@@ -1,0 +1,36 @@
+{
+  "auth": { "env": "SAND_API_KEY" },
+  "duration_range": [4, 30],
+  "models": ["magi-2"],
+  "max_images": 10,
+  "max_prompt_length": 15000,
+  "ratios": ["21:9","16:9","4:3","1:1","3:4","9:16"],
+  "resolutions": ["1080p"],
+  "submit": {
+    "url": "https://api.sand.ai/v2/generations",
+    "id_path": ["id"],
+    "reference_prefix": [
+      { "type": "text", "text": { "$input": "prompt" } }
+    ],
+    "reference_item": {
+      "type": "reference_image",
+      "image": { "url": { "$input": "reference_url" } }
+    },
+    "body": {
+      "model": { "$input": "model" },
+      "parts": { "$input": "references" },
+      "duration": { "$input": "duration" },
+      "aspectRatio": { "$input": "ratio" },
+      "resolution": { "$input": "resolution" },
+      "generateAudio": true
+    }
+  },
+  "poll": {
+    "url": "https://api.sand.ai/v2/generations/{id}",
+    "status_path": ["status"],
+    "pending": ["queued", "processing"],
+    "success": ["succeeded"],
+    "failure": ["failed", "canceled"],
+    "video_path": ["output", "videoUrl"]
+  }
+}

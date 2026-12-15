@@ -1,0 +1,30 @@
+{
+  "style": "cinematic",
+  "cues": [
+    {
+      "start": 3.56, "end": 5.28,
+      "en": "come inside", "zh": "快进来",
+      "word": "inside", "ipa": "ɪnˈsaɪd", "meaning": "到里面",
+      "en_size": 198, "zh_size": 173, "en_scale_y": 106,
+      "en_y": 1340, "zh_y": 1496, "word_y": 1611
+    },
+    {
+      "start": 6.28, "end": 9.20,
+      "en": "take off your coat", "zh": "脱下外套",
+      "word": "take off", "ipa": "teɪk ɔːf", "meaning": "脱下",
+      "en_size": 136, "zh_size": 140, "shadow": 4,
+      "word_size": 95, "ipa_size": 68, "meaning_size": 92
+    },
+    {
+      "start": 13.44, "end": 16.12,
+      "en": "dry your hair", "zh": "擦干头发",
+      "word": "dry", "ipa": "draɪ", "meaning": "擦干",
+      "en_size": 164, "zh_size": 170, "en_scale_y": 105,
+      "en_y": 1355, "zh_y": 1512, "word_y": 1627
+    },
+    {
+      "start": 20.64, "end": 22.84, "kind": "question",
+      "en": "Do you get it?", "zh": "你学会了吗？"
+    }
+  ]
+}

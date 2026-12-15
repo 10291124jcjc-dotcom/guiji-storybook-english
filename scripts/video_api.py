@@ -2,8 +2,10 @@
 """Submit, resume and download asynchronous JSON image-reference video jobs."""
 
 import argparse
+import filecmp
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -12,6 +14,25 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+PROFILES = {
+    "openrouter": "openrouter-seedance", "minimax": "minimax-h3",
+    "magi2": "sand-magi2", "magi2-cn": "sand-magi2", "kie": "kie-magi2",
+}
+
+
+def load_profile(args):
+    if args.config:
+        path = args.config
+    else:
+        path = Path(__file__).resolve().parents[1] / "references" / (PROFILES[args.provider] + ".example.json")
+    config = json.loads(path.read_text(encoding="utf-8-sig"))
+    if args.provider == "magi2-cn":
+        for op in ("submit", "poll"):
+            config[op]["url"] = config[op]["url"].replace("https://api.sand.ai/", "https://api.sandai.cn/")
+        config["auth"]["env"] = "SAND_CN_API_KEY"
+    return config
 
 
 class AdapterError(RuntimeError):
@@ -84,11 +105,30 @@ def redacted(value):
         return [redacted(item) for item in value]
     if isinstance(value, dict):
         return {key: redacted(item) for key, item in value.items()}
-    if isinstance(value, str) and value.startswith("https://"):
-        parsed = urlsplit(value)
-        # A provider may issue a signed URL with its token in the path or query.
-        return f"https://{parsed.netloc}/[path omitted]"
+    if isinstance(value, str):
+        return re.sub(r"https?://[^\s]+", "[URL omitted]", value, flags=re.IGNORECASE)
     return value
+
+
+def check_example_images(episode, plan, urls):
+    """Catch a common casting error: a new portrait with an old demo URL."""
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    public = {}
+    for name in ("apple-stall", "rainy-cottage"):
+        folder = examples / name
+        mapping = folder / "urls.example.json"
+        if not mapping.is_file() or not (folder / "episode.json").is_file():
+            continue
+        refs = json.loads((folder / "episode.json").read_text(encoding="utf-8-sig"))["refs"]
+        for key, url in json.loads(mapping.read_text(encoding="utf-8-sig")).items():
+            public[url] = folder / refs[key]["image"]
+    for key, image in plan["images"].items():
+        sample = public.get(urls[key])
+        if sample is None:
+            continue
+        local = episode.parent / image
+        if not local.is_file() or not sample.is_file() or not filecmp.cmp(local, sample, shallow=False):
+            raise AdapterError(f"Demo URL does not match the local image for {key}; update --image-map")
 
 
 def status_group(config, field):
@@ -106,6 +146,9 @@ def accepted_response(payload, step):
 
 class VideoAPI:
     def __init__(self, config, timeout, interval):
+        self.config = config
+        self.is_openrouter = config.get("provider") == "openrouter" or (
+            origin(config["submit"]["url"])[0] in {"openrouter.ai", "eu.openrouter.ai", "us.openrouter.ai"})
         self.auth = config["auth"]
         self.submit = config["submit"]
         self.poll = config["poll"]
@@ -128,15 +171,58 @@ class VideoAPI:
         self.download_opener = build_opener(HTTPSDownloadRedirect())
 
     def request_payload(self, args):
+        if getattr(args, "episode", None):
+            if __package__:
+                from .episode import compile_episode, read_json
+            else:
+                from episode import compile_episode, read_json
+            data = read_json(args.episode)
+            try:
+                plan = compile_episode(data, args.section)
+            except ValueError as exc:
+                raise AdapterError(str(exc)) from None
+            if args.duration not in (None, plan["duration"]) or args.ratio not in (None, plan["ratio"]):
+                raise AdapterError("Use the duration and ratio of the episode or selected section")
+            args.duration, args.ratio = plan["duration"], plan["ratio"]
+            prompt = plan["prompt"]
+            if not args.image_map:
+                raise AdapterError("Use --image-map with --episode")
+            urls = read_json(args.image_map)
+            if not isinstance(urls, dict) or plan["images"].keys() - urls.keys():
+                raise AdapterError("Map episode references by name: " + ", ".join(plan["images"]))
+            check_example_images(args.episode, plan, urls)
+            args.image_url = [urls[k] for k in plan["images"]]
+        else:
+            if getattr(args, "image_map", None) or getattr(args, "section", None):
+                raise AdapterError("--image-map and --section require --episode")
+            args.duration = 17 if args.duration is None else args.duration
+            args.ratio = args.ratio or "16:9"
+            prompt = args.prompt_file.read_text(encoding="utf-8-sig").strip()
+        if not args.image_url or len(set(args.image_url)) != len(args.image_url):
+            raise AdapterError("Pass distinct, ordered image URLs")
         if args.duration <= 0:
             raise AdapterError("Duration must be positive")
         if self.duration_range is not None:
             minimum, maximum = self.duration_range
             if not minimum <= args.duration <= maximum:
                 raise AdapterError(f"This profile supports durations from {minimum} to {maximum} seconds")
-        prompt = args.prompt_file.read_text(encoding="utf-8-sig").strip()
-        if not prompt:
-            raise AdapterError("The prompt file is empty")
+        if not prompt or "@material:" in prompt:
+            raise AdapterError("Use a nonempty API prompt without Renoise material IDs")
+        if not args.model.strip():
+            raise AdapterError("Choose a model ID")
+        if len(prompt) > self.config.get("max_prompt_length", len(prompt)):
+            raise AdapterError("The prompt is too long for this model")
+        if len(args.image_url) > self.config.get("max_images", len(args.image_url)):
+            raise AdapterError("Too many images for this model")
+        for key, value in (("models", args.model), ("ratios", args.ratio), ("resolutions", args.resolution)):
+            if key in self.config and value not in self.config[key]:
+                raise AdapterError(f"Unsupported {key}: choose from {self.config[key]}")
+        if args.model.startswith("MiniMax-H3"):
+            if args.model.startswith("MiniMax-H3-Max") and args.duration < 5:
+                raise AdapterError("H3 Max needs at least 5 seconds")
+            if (args.resolution == "2K" and args.model not in ("MiniMax-H3", "MiniMax-H3-MG")
+                    or args.resolution == "480P" and args.model == "MiniMax-H3-MG"):
+                raise AdapterError("Unsupported MiniMax model and resolution combination")
         for source in args.image_url:
             https_url(source)
         item_template = self.submit.get("reference_item", {"$input": "reference_url"})
@@ -160,6 +246,26 @@ class VideoAPI:
         body = render(self.submit["body"], fields, used)
         if not isinstance(body, dict) or not {"model", "prompt", "references"} <= used:
             raise AdapterError("submit.body must be an object that includes model, prompt and references")
+        first = getattr(args, "image_mode", "reference") == "first-frame"
+        model_default_audio = getattr(args, "model_default_audio", False)
+        catalog = getattr(args, "catalog", None)
+        if (first or model_default_audio or catalog) and not self.is_openrouter:
+            raise AdapterError("Frame mode, --model-default-audio and catalog checks are OpenRouter options")
+        if first:
+            if len(references) != 1 or getattr(args, "episode", None):
+                raise AdapterError("First-frame mode needs a standalone prompt and one actual opening image")
+            body["frame_images"] = [dict(body.pop("input_references")[0], frame_type="first_frame")]
+        if model_default_audio:
+            body.pop("generate_audio", None)
+        if self.is_openrouter and (catalog or getattr(args, "command", "preview") == "run"):
+            if __package__:
+                from .openrouter_models import check_request
+            else:
+                from openrouter_models import check_request
+            try:
+                check_request(body, catalog if args.command == "preview" else None)
+            except ValueError as exc:
+                raise AdapterError(str(exc)) from None
         return body
 
     def headers(self):
@@ -239,7 +345,12 @@ class VideoAPI:
     def download(self, url, output, deadline):
         request = Request(url, headers={"Accept": "video/mp4, application/octet-stream"})
         if self.poll.get("download_auth", False):
-            if origin(url) != origin(self.submit["url"]):
+            if self.is_openrouter:
+                host, port = origin(url)
+                if (host not in {"openrouter.ai", "eu.openrouter.ai", "us.openrouter.ai"}
+                        or port != 443 or not urlsplit(url).path.startswith("/api/v1/videos/")):
+                    raise AdapterError("Expected an OpenRouter video content URL")
+            elif origin(url) != origin(self.submit["url"]):
                 raise AdapterError("An authenticated download must use the provider API origin")
             header = self.auth.get("header", "Authorization")
             # Redirects can hand off to a signed CDN URL, which must never receive the API key.
@@ -274,17 +385,28 @@ class VideoAPI:
 
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True)
+    profile = parser.add_mutually_exclusive_group(required=True)
+    profile.add_argument("--config", type=Path, help="Trusted custom JSON adapter")
+    profile.add_argument("--provider", choices=PROFILES)
     parser.add_argument("--timeout", type=int, default=900, help="Total seconds allowed for a job")
     parser.add_argument("--interval", type=int, default=10, help="Poll every N seconds")
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("preview", "run"):
         command = commands.add_parser(name)
         command.add_argument("--model", required=True)
-        command.add_argument("--prompt-file", type=Path, required=True)
-        command.add_argument("--image-url", action="append", required=True)
-        command.add_argument("--duration", type=int, default=17)
-        command.add_argument("--ratio", default="16:9")
+        script = command.add_mutually_exclusive_group(required=True)
+        script.add_argument("--prompt-file", type=Path)
+        script.add_argument("--episode", type=Path)
+        images = command.add_mutually_exclusive_group(required=True)
+        images.add_argument("--image-url", action="append")
+        images.add_argument("--image-map", type=Path, help="JSON mapping of episode keys to HTTPS URLs")
+        command.add_argument("--section", help="Whole-second cuts within the episode, e.g. 10:23")
+        command.add_argument("--image-mode", choices=("reference", "first-frame"), default="reference")
+        command.add_argument("--model-default-audio", action="store_true", help="OpenRouter: omit the audio request")
+        if name == "preview":
+            command.add_argument("--catalog", type=Path, help="Check a local OpenRouter model catalog")
+        command.add_argument("--duration", type=int)
+        command.add_argument("--ratio")
         command.add_argument("--resolution", default="1080p")
         if name == "run":
             command.add_argument("--output", type=Path, required=True)
@@ -297,19 +419,23 @@ def arguments():
 def main():
     args = arguments()
     try:
-        config = json.loads(args.config.read_text(encoding="utf-8-sig"))
+        config = load_profile(args)
         api = VideoAPI(config, args.timeout, args.interval)
         if args.command == "preview":
             print(json.dumps(redacted(api.request_payload(args)), ensure_ascii=False, indent=2))
             return 0
         if args.output.suffix.lower() != ".mp4" or args.output.exists() or args.output.is_symlink():
             raise AdapterError("Choose a new .mp4 output path")
+        if args.command == "run":
+            body = api.request_payload(args)
         headers = api.headers()
         deadline = time.monotonic() + api.timeout
         if args.command == "run":
-            job = api.submit_task(api.request_payload(args), headers, deadline)
+            job = api.submit_task(body, headers, deadline)
         else:
-            job = args.task_id
+            job = args.task_id.strip()
+            if not job or job in (".", "..") or not job.isprintable():
+                raise AdapterError("Enter the existing task ID")
         print(f"Task ID: {job!r}", file=sys.stderr, flush=True)
         asset_url = api.wait_for_video(job, headers, deadline)
         api.download(asset_url, args.output, deadline)

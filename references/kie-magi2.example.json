@@ -1,4 +1,10 @@
 {
+  "duration_range": [4, 30],
+  "max_images": 10,
+  "max_prompt_length": 15000,
+  "models": ["magi-2/reference-to-video"],
+  "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+  "resolutions": ["1080p"],
   "auth": {
     "env": "KIE_API_KEY",
     "header": "Authorization",

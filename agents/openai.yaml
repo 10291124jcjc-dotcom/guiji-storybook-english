@@ -1,4 +1,4 @@
 interface:
-  display_name: "绘本英语短动画"
-  short_description: "稳定复用绘本画风，生成带对白和中英字幕的英语短动画"
-  default_prompt: "用 $guiji-storybook-english 把我给的选题写成短英语动画，先定好剧本和独立参考图。"
+  display_name: "真人童话与绘本英语短片"
+  short_description: "用固定角色或新人物演三句日常英语，制作真人或绘本双语短片"
+  default_prompt: "用 $guiji-storybook-english 把我的选题做成一集英语情景短片。先给我看剧本、需要复用和补齐的参考图、视频提示词。"

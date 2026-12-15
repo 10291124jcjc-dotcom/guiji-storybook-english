@@ -1,0 +1,82 @@
+{
+  "title": "小红帽的雨夜",
+  "ratio": "9:16",
+  "look": "真人电影，19 世纪欧洲林间小屋，儿童眼高，35mm 质感，雨夜蓝色反光与琥珀炉火。动作实时，按动作硬切。每张人物三视图只代表一个人，保持同一张脸和服装，画面不出现定妆棚、排版或字幕。人脸在上半幅。",
+  "refs": {
+    "guest": {
+      "name": "小红帽",
+      "image": "images/girl.png",
+      "look": "九岁女孩，栗色双辫，湿的深红连帽羊毛外套，领口黄铜扣，里面始终是长袖米白长裙，棕靴。",
+      "voice": "清亮自然的女孩童声"
+    },
+    "host": {
+      "name": "外婆",
+      "image": "images/grandma.png",
+      "look": "银灰低发髻，深青色长裙，米色围裙，褐色针织披肩。",
+      "voice": "同一位温柔年长女声，英语清楚，中文自然"
+    },
+    "outside": {
+      "name": "雨夜屋外",
+      "image": "images/exterior.png",
+      "look": "石板路、两级台阶、木门左侧亮着六格窗。"
+    },
+    "room": {
+      "name": "木屋室内",
+      "image": "images/interior.png",
+      "look": "朝门看，左侧是壁炉，窗在门右，门窗之间是衣钩，窗下长凳，右边木桌。"
+    },
+    "props": {
+      "name": "道具",
+      "image": "images/props.png",
+      "look": "对照图只用于核对物件造型。仅出现当前动作点名的物件，每种各一件。"
+    }
+  },
+  "shots": [
+    {
+      "end": 2,
+      "action": "{outside}，低机位贴跟{guest}踩过水洼。切背后肩上近景，右手提{props}中的藤篮，左手敲木门两下。听到雨声、脚步声和敲门声。"
+    },
+    {
+      "end": 5,
+      "action": "从{room}拍，{host}站在门内拉门，向旁边让一步，俯身向门外招呼。反打{guest}抬眼一笑跨过门槛。进屋时雨声减弱。",
+      "speaker": "host",
+      "en": "Come inside!",
+      "zh": "快进来！",
+      "speak_zh": true
+    },
+    {
+      "end": 10,
+      "action": "{room}门边中景，{guest}把{props}中的藤篮放在长凳上。{host}指着滴水的外套开口。切衣扣解开的手部特写，再切侧面，接过外套挂到窗边衣钩，内搭保留。保留衣料摩擦声。",
+      "speaker": "host",
+      "en": "Take off your coat.",
+      "zh": "脱下外套。",
+      "speak_zh": true
+    },
+    {
+      "end": 13,
+      "resume": "{room}中，{guest}已脱下外套，只穿原来的内搭。外套在衣钩上，{props}中的藤篮在长凳上，{host}站在木桌旁。",
+      "action": "{room}壁炉旁侧面双人景，{guest}穿原来的内搭坐下。切湿发滴水，{host}拿起{props}中的米白毛巾。只听窗外小雨和炉火声。"
+    },
+    {
+      "end": 16.5,
+      "action": "{host}递出{props}中的毛巾，微笑开口。反打{guest}接过，双手轻按湿发，露出笑脸。",
+      "speaker": "host",
+      "en": "Dry your hair.",
+      "zh": "擦干头发。",
+      "speak_zh": true
+    },
+    {
+      "end": 20,
+      "action": "切{props}中的棕边陶杯盛着的热牛奶落桌，轻响。{guest}放下毛巾，双手捧杯，{host}坐到身边。两人相视一笑。"
+    },
+    {
+      "end": 23,
+      "action": "{guest}第一次看向镜头提问。拉回暖光双人景，{host}笑着点头。",
+      "speaker": "guest",
+      "en": "Do you get it?",
+      "zh": "你学会了吗？",
+      "speak_zh": false
+    }
+  ],
+  "sound": "只说引号中的指定台词，各一次，其他角色只做反应。只保留当前画面对应的自然环境声和动作声，无旁白和配乐。"
+}

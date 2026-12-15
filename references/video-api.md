@@ -1,56 +1,61 @@
-# 第三方视频 API
+# 用 API 提交视频
 
-这个接法用普通 HTTPS 请求。脚本把提示词、模型和多张独立图片地址填入配置指定的 JSON，提交一次任务，轮询状态，再下载 MP4。用有声版本时，按提供商文档确认模型支持多图参考、所需时长、画幅和英文对白。图片仍由内置 ImageGen 制作。
+在仓库根目录用 Python 3.10 或更高版本运行。`preview` 不上传图片、不读密钥、不创建任务。`run` 是付费提交，`resume` 只查原任务。Renoise 用户看 [MCP 用法](generation.md)。
 
-## 用 Kie.ai 的 MAGI-2
+## 先接通图片
 
-[示例配置](kie-magi2.example.json)按官方的参考生视频和任务查询接口编写。17 秒样片实测走的是 MCP。这条 API 路线的请求和解析经过本地模拟验证，真实服务的权限、支持参数和价格以当前账户及官方说明为准。[参考生视频](https://docs.kie.ai/market/magi-2/reference-to-video) · [任务查询](https://docs.kie.ai/market/common/get-task-detail)
+已有样片可用 [episode.json](../examples/rainy-cottage/episode.json) 和 [urls.example.json](../examples/rainy-cottage/urls.example.json) 预览。换图时，把图片放在你授权且服务商可读的 HTTPS 存储，另存 `work/urls.local.json`，按 `guest`、`host` 等名字换掉对应地址。带有效期的链接应在任务完成前有效。
 
-1. 把本集确认的每张背景、角色和道具图上传到服务商的素材接口，或放在你已授权使用的存储中。保留模型可访问的独立 HTTPS 图片地址。Kie.ai 文件上传的返回地址在 `data.downloadUrl`。[文件上传文档](https://docs.kie.ai/file-upload-api/upload-file-stream)
-2. 在运行脚本的终端环境设置 `KIE_API_KEY`，把本集视频提示词存成 UTF-8 的 `episode.txt`。示例中的四个变量按提示词里的引用顺序设为实际图片地址。
-3. 先运行以下预览。它只读取本地文件，会显示将提交的 JSON，并把图片链接的路径和签名遮住。
+本地文件用于验图，服务端取图用网址。脚本**不会自动上传新图**。如果使用仓库自带的样片 URL，脚本会检查本地图是否和对应样片图一致，发现不一致会阻止提交。自行提供的网址仍需核对。请核对图和链接，勿公开私照、签名 URL、密钥或带素材 ID 的任务。每次只把对应服务商的密钥放进自己的运行环境。
 
-```powershell
-python scripts/video_api.py --config references/kie-magi2.example.json preview `
-  --model magi-2/reference-to-video --prompt-file episode.txt `
-  --image-url $backgroundUrl --image-url $foxUrl --image-url $ducklingsUrl --image-url $appleUrl `
-  --duration 17 --ratio 16:9 --resolution 1080p
+| `--provider` | 环境变量 | 提交内容和说明 |
+|---|---|---|
+| `magi2` | `SAND_API_KEY` | [Sand AI 国际站](https://platform.sand.ai/docs/api-reference/)的 `/v2/generations`，图文写入 `parts` |
+| `magi2-cn` | `SAND_CN_API_KEY` | [Sand AI 国内站](https://platform.sandai.cn/docs/api-reference/)，用 `api.sandai.cn` 和该站密钥 |
+| `openrouter` | `OPENROUTER_API_KEY` | [视频 API](https://openrouter.ai/docs/guides/overview/multimodal/video-generation)，换 `--model`，预检支持的输入 |
+| `minimax` | `MINIMAX_API_KEY` | [MiniMax H3 V2](https://platform.minimax.io/docs/api-reference/video-generation-v2-create) 的 `content` 图文数组，[按任务 ID 查询](https://platform.minimax.io/docs/api-reference/video-generation-v2-query) |
+| `kie` | `KIE_API_KEY` | [Kie.ai 代理](https://kie.ai/magi-2)，[查询结果](https://docs.kie.ai/market/common/get-task-detail) 解析 `resultJson` |
+
+## 选择一种方式预览
+
+**MAGI-2 官方直连**可按示例一次请求 23 秒、五张图。分辨率默认 1080p。国内站将 `--provider magi2` 换为 `--provider magi2-cn`。另附 Kie.ai 的独立命令。
+
+```sh
+python scripts/video_api.py --provider magi2 preview --model magi-2 --episode examples/rainy-cottage/episode.json --image-map examples/rainy-cottage/urls.example.json
+python scripts/video_api.py --provider kie preview --model magi-2/reference-to-video --episode examples/rainy-cottage/episode.json --image-map examples/rainy-cottage/urls.example.json
 ```
 
-按提供商的计费口径核好本次生成费用。用户确认后，把上面命令里的 `preview` 改成 `run`，最后加 `--output episode.mp4`。脚本会打印任务 ID，再等待结果并下载。网络中断或轮询超时时，用已经返回的 ID 继续查原任务。
+**OpenRouter** 先查[模型和限制](openrouter.md)。第一条命令只查公开目录，第二条是本地组装。预览加 `--catalog` 可离线检查已保存的目录。真正提交会重新联网预检，不支持时停止。默认使用多图参考并请求音频，单首帧模式请使用另写的开场提示词。
 
-```powershell
-python scripts/video_api.py --config references/kie-magi2.example.json resume `
-  --task-id $taskId --output episode.mp4
+```sh
+python scripts/openrouter_models.py --duration 23 --images 5 --ratio 9:16 --resolution 1080p --audio
+python scripts/video_api.py --provider openrouter preview --model bytedance/seedance-2.5 --episode examples/rainy-cottage/episode.json --image-map examples/rainy-cottage/urls.example.json
 ```
 
-`--timeout` 和 `--interval` 写在 `preview`、`run` 或 `resume` 前面，单位是秒。默认总时限 900 秒，每 10 秒查一次。若提交响应丢失且没有拿到任务 ID，先查提供商的任务列表，再决定下一步。
+**MiniMax** 的 H3 单次 4–15 秒。下面在第 10 秒切成两个任务。`--section` 按镜头边界筛选并从 0 计时，第二段自动带入 `resume`。标准 H3 可换成 `2K`，其他型号以官方组合为准。两段要分别报价并合计。可按[拼接和字幕](generation.md)合并。
 
-## 用 OpenRouter 的 Seedance 2.5
-
-[示例配置](openrouter-seedance.example.json)使用 `bytedance/seedance-2.5`，通过 OpenRouter 提交多张参考图并开启原生音频。在终端设置 `OPENROUTER_API_KEY`，参考图沿用上面的四个 HTTPS 地址。该型号支持 4–30 秒，可直接提交 17 秒剧本。更换型号时，按模型目录重新核对时长范围、参考图和音频支持，并更新配置。 [模型说明](https://openrouter.ai/bytedance/seedance-2.5) · [视频 API](https://openrouter.ai/docs/guides/overview/multimodal/video-generation)
-
-```powershell
-python scripts/video_api.py --config references/openrouter-seedance.example.json preview `
-  --model bytedance/seedance-2.5 --prompt-file episode.txt `
-  --image-url $backgroundUrl --image-url $foxUrl --image-url $ducklingsUrl --image-url $appleUrl `
-  --duration 17 --ratio 16:9 --resolution 1080p
+```sh
+python scripts/video_api.py --provider minimax preview --model MiniMax-H3 --resolution 768P --episode examples/rainy-cottage/episode.json --section 0:10 --image-map examples/rainy-cottage/urls.example.json
+python scripts/video_api.py --provider minimax preview --model MiniMax-H3 --resolution 768P --episode examples/rainy-cottage/episode.json --section 10:23 --image-map examples/rainy-cottage/urls.example.json
 ```
 
-使用上文的 `run` 和 `resume` 方式提交或续查。下载时，OpenRouter 的内容端点用同一个密钥请求，若重定向到存储地址，凭证只留在初始请求。 [下载 API](https://openrouter.ai/docs/api/api-reference/video-generation/list-videos-content)
-
-## 直连 MiniMax H3
-
-[示例配置](minimax-h3.example.json)使用 `MiniMax-H3` 的 V2 接口。把英文对白写进提示词，脚本把剧本和多张角色、背景、道具参考图一起填入 `content` 数组，并启用音频。设置 `MINIMAX_API_KEY`，选 4–15 秒及此模型支持的分辨率。 [提交接口](https://platform.minimax.io/docs/api-reference/video-generation-v2-create) · [查询接口](https://platform.minimax.io/docs/api-reference/video-generation-v2-query)
+**原绘本模板**也可用 `--episode examples/apple-stall/episode.json --image-map examples/apple-stall/urls.example.json`。兼容旧版 `--config`、纯文字文件和依次列出的图。下面演示原始提示词的顺序，变量提前填对应的 HTTPS 地址。
 
 ```powershell
-python scripts/video_api.py --config references/minimax-h3.example.json preview `
-  --model MiniMax-H3 --prompt-file episode-15s.txt `
-  --image-url $backgroundUrl --image-url $foxUrl --image-url $ducklingsUrl --image-url $appleUrl `
-  --duration 15 --ratio 16:9 --resolution 2K
+python scripts/video_api.py --config references/kie-magi2.example.json preview --model magi-2/reference-to-video --prompt-file examples/apple-stall/prompt.txt --image-url $backgroundUrl --image-url $foxUrl --image-url $ducklingsUrl --image-url $appleUrl --duration 17 --ratio 16:9 --resolution 1080p
 ```
 
-提交或续查的命令和上文相同，保留本节的 `--config`。OpenRouter 和 MiniMax 的示例均按官方文档和本地响应模拟核验。上线前按选定的模型试一集，检查角色、数数动作和英文对白。
+## 提交与续查
+
+`preview` 隐去网址，不能验证服务器能否取图，不返回实时报价。先核对账号权限、图片、模型、报价和任务数。获得本次授权后，在选定的命令里将 `preview` 改成 `run`，去掉 `--catalog`，末尾加 `--output work/part1.mp4`。第二段使用另一个输出名。脚本打印任务 ID，轮询后保存为新 MP4，已有文件不覆盖。
+
+网络中断后保留相同的 `--provider` 或 `--config`，用正确的任务 ID 续查。若提交响应丢失，先到提供商任务列表找 ID，避免重复提交。
+
+```sh
+python scripts/video_api.py --provider magi2 resume --task-id TASK_ID --output work/part1.mp4
+```
+
+`--timeout` 和 `--interval` 写在子命令前面，分别控制总时限和轮询间隔，默认 900 秒、10 秒。OpenRouter 用受信的内容端点下载，跳转到 CDN 时不会转发密钥。两个样片都经 MCP 实际生成，直连和代理路线以文档、请求预览、模拟响应测试为依据。真实任务的授权、价格、内容限制和生成质量还需在所用账号核实。
 
 ## 接其他服务
 

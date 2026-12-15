@@ -1,0 +1,7 @@
+{
+  "guest": "https://raw.githubusercontent.com/10291124jcjc-dotcom/guiji-storybook-english/main/examples/rainy-cottage/images/girl.png",
+  "host": "https://raw.githubusercontent.com/10291124jcjc-dotcom/guiji-storybook-english/main/examples/rainy-cottage/images/grandma.png",
+  "outside": "https://raw.githubusercontent.com/10291124jcjc-dotcom/guiji-storybook-english/main/examples/rainy-cottage/images/exterior.png",
+  "room": "https://raw.githubusercontent.com/10291124jcjc-dotcom/guiji-storybook-english/main/examples/rainy-cottage/images/interior.png",
+  "props": "https://raw.githubusercontent.com/10291124jcjc-dotcom/guiji-storybook-english/main/examples/rainy-cottage/images/props.png"
+}

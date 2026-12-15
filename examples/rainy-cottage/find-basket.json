@@ -1,0 +1,51 @@
+{
+  "title": "我的篮子呢？",
+  "shots": [
+    {
+      "end": 2,
+      "action": "{room}，从木桌高度拍，{guest}穿着扣好的外套准备出发，在油灯旁原本放篮子的空位摸了一下，发现少了东西。"
+    },
+    {
+      "end": 6,
+      "action": "切{guest}近景，摊开双手，抬头看向{host}提问。{host}顺着视线望向窗下。",
+      "speaker": "guest",
+      "en": "Where’s my basket?",
+      "zh": "我的篮子呢？",
+      "speak_zh": true
+    },
+    {
+      "end": 10,
+      "action": "{room}侧面双人中景，{host}说话并指向窗下长凳的下方。{guest}跟着手指转身，准备蹲下。画面下缘始终在凳面处，先不拍凳下。",
+      "speaker": "host",
+      "en": "Look under the bench.",
+      "zh": "看看长凳下面。",
+      "speak_zh": true
+    },
+    {
+      "end": 13,
+      "resume": "{room}，窗下长凳的正下方有一只{props}中的藤篮。{guest}穿着扣好的外套，正面向长凳，{host}站在一旁。",
+      "action": "{room}切到贴地机位，{guest}蹲下，镜头沿地面前移，第一次看清{props}中的藤篮在长凳下。只出现这一只藤篮，不出现牛奶和毛巾。"
+    },
+    {
+      "end": 17,
+      "action": "反打{guest}笑着说话，右手抓住{props}中的藤篮提手，把藤篮从凳下拖出来，凳下变空。藤篮被拖出来时才有一声轻微摩擦声。",
+      "speaker": "guest",
+      "en": "I found it!",
+      "zh": "我找到了！",
+      "speak_zh": true
+    },
+    {
+      "end": 20,
+      "action": "{room}侧面中景，{guest}起身提着{props}中的藤篮，{host}看看空了的长凳下方，向对方微笑点头。"
+    },
+    {
+      "end": 23,
+      "action": "{guest}提着同一只{props}中的藤篮，第一次转向镜头提问。{host}向长凳下方一指，停一拍。",
+      "speaker": "guest",
+      "en": "Where was it?",
+      "zh": "它刚才在哪儿？",
+      "speak_zh": false
+    }
+  ],
+  "sound": "整集在屋内。只说引号内的台词各一次。窗外小雨声，无旁白、无配乐。"
+}
